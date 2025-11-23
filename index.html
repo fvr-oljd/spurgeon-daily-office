@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Spurgeon Daily Office</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Merriweather', serif;
+            background-color: #f5f2eb; /* Parchment */
+            color: #2d2d2d;
+            transition: background-color 0.5s ease;
+        }
+        body.dark-mode {
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+        }
+        h1, h2, h3, .rubric-font {
+            font-family: 'Cinzel', serif;
+        }
+        .rubric {
+            color: #8b0000; /* Liturgical Red */
+            font-size: 0.85rem;
+            font-style: italic;
+            margin-bottom: 0.5rem;
+        }
+        .dark-mode .rubric {
+            color: #d46a6a;
+        }
+        .response-symbol {
+            font-weight: bold;
+            font-style: normal;
+            color: #8b0000;
+            margin-right: 0.25rem;
+        }
+        .dark-mode .response-symbol {
+            color: #d46a6a;
+        }
+        .drop-cap::first-letter {
+            font-size: 3.5rem;
+            float: left;
+            line-height: 0.8;
+            padding-right: 0.5rem;
+            padding-top: 0.1rem;
+            color: #8b0000;
+            font-family: 'Cinzel', serif;
+        }
+        .dark-mode .drop-cap::first-letter {
+            color: #d46a6a;
+        }
+        .prayer-text {
+            line-height: 1.8;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1cfc7; 
+            border-radius: 4px;
+        }
+        .dark-mode ::-webkit-scrollbar-thumb {
+            background: #444;
+        }
+        
+        /* Fade In Animation */
+        .fade-in {
+            animation: fadeIn 0.8s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Data: Spurgeon's Morning & Evening (Sample Data for Nov 22-24) ---
+        const SPURGEON_DB = {
+            "11-22": {
+                morning: {
+                    verse: "I will give you rest.",
+                    ref: "Matthew 11:28",
+                    text: "Walking through the toil of life, the believer often feels the weight of the journey. 'I will give you rest,' says the Savior. It is not a rest of inactivity, but a rest of conscience, a rest of heart, a rest of confidence. We rest in His finished work; we rest in His faithful love; we rest in His power to keep us. As you begin this day, do not carry the burden yourself. Lay it down at His feet. The rest He gives is a deep, profound peace that the world cannot give and cannot take away."
+                },
+                evening: {
+                    verse: "He shall feed his flock like a shepherd.",
+                    ref: "Isaiah 40:11",
+                    text: "Look upon toiling Jacob, and you see a representation of Him of whom we read, 'He shall feed His flock like a shepherd.' If the sheep were torn of beasts, Jacob must make it good; if any of them died, he must stand as surety for the whole. Was not the toil of Jesus for His Church the toil of one who was under suretiship obligations to bring every believing one safe to the hand of Him who had committed them to His charge? Jesus watches over you this night. Sleep in peace, for the Shepherd never slumbers."
+                }
+            },
+            "11-23": {
+                morning: {
+                    verse: "Fellowship with him.",
+                    ref: "1 John 1:6",
+                    text: "When we were united by faith to Christ, we were brought into such complete fellowship with him, that we were made one with him, and his interests and ours became mutual and identical. We have fellowship with Christ in his love. What he loves we love. He loves the saints—so do we. He loves sinners—so do we. He loves the poor perishing race of man, and pants to see earth's deserts transformed into the garden of the Lord—so do we. We have fellowship with him in his desires. He desires the glory of God—we also labour for the same. He desires that the saints may be with him where he is—we desire to be with him there too. He desires to drive out sin—behold we fight under his banner. The disciple should not be above his Lord. In our measure we commune with him in his labours, ministering to men by the word of truth and by deeds of love. Our meat and our drink, like his, is to do the will of him who hath sent us and to finish his work."
+                },
+                evening: {
+                    verse: "Get thee up into the high mountain.",
+                    ref: "Isaiah 40:9",
+                    text: "Each believer should be thirsting for God, for the living God, and longing to climb the hill of the Lord, and see him face to face. We ought not to rest content in the mists of the valley when the summit of Tabor awaits us. My soul thirsteth to drink deep of the cup which is reserved for those who reach the mountain's brow, and bathe their brows in heaven. How pure are the dews of the hills, how fresh is the mountain air, how rich the fare of the dwellers aloft, whose windows look into the New Jerusalem! Many saints are content to live like men in coal mines, who see not the sun; they eat dust like the serpent when they might taste the ambrosial meat of angels. Rouse thee, O believer, from thy low condition! Cast away thy sloth, thy lethargy, thy coldness. Upward to heaven! Nearer to God!"
+                }
+            },
+            "11-24": {
+                morning: {
+                    verse: "The Lord is my portion, saith my soul.",
+                    ref: "Lamentations 3:24",
+                    text: "It is not 'The Lord is partly my portion,' nor 'The Lord is in my portion'; but He Himself makes up the sum total of my soul's inheritance. Within the circumference of that circle lies all that we possess or desire. The Lord is my portion. Not His grace merely, nor His works, nor His covenant, but Himself. If Jehovah be thine, what more canst thou wish for? If thou hast Him, thou hast all things, for all things are in Him. Make sure of this, that you can say with David, 'The Lord is the portion of mine inheritance and of my cup.'"
+                },
+                evening: {
+                    verse: "He is able also to save them to the uttermost.",
+                    ref: "Hebrews 7:25",
+                    text: "To the uttermost of our guilt, and to the uttermost of our time. No man can have gone too far for the long arm of Christ to reach him. If you are at the very gates of hell, He can pluck you like a brand from the burning. He saves from the uttermost of depravity, and from the uttermost of despair. There is no limit to His power, nor to His love. Rest tonight in the thought that your salvation does not depend on your hold of Him, but on His hold of you—and He is able to save to the uttermost."
+                }
+            }
+        };
+
+        const FALLBACK_READING = {
+            verse: "Jesus Christ the same yesterday, and to day, and for ever.",
+            ref: "Hebrews 13:8",
+            text: "Though the date you selected does not have a specific entry in this demo, the truth of God remains constant. Spurgeon reminds us often that our anchor must be cast into the depths of Scripture. Take this moment to meditate on the unchangeableness of Christ. In a world of flux, He remains the solid rock. Whether it be morning or evening, His love toward you has not altered, His power has not waned, and His promise stands sure."
+        };
+
+        // --- Icons ---
+        // Replacing external Lucide library with inline SVGs to avoid runtime errors
+
+        const SunIcon = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <circle cx="12" cy="12" r="5" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+        );
+
+        const MoonIcon = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+        );
+
+        const CrossIcon = () => (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline-block mb-1">
+                <path d="M12 4v16M8 9h8" />
+            </svg>
+        );
+
+        // --- Components ---
+
+        const LiturgyHeader = ({ office, date, setDate, toggleOffice }) => {
+            const formattedDate = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            return (
+                <div className="text-center mb-10 border-b border-stone-300 pb-8 fade-in">
+                    <div className="flex justify-center items-center gap-2 text-red-800 dark:text-red-400 mb-2">
+                        <CrossIcon />
+                        <span className="uppercase tracking-widest text-sm font-bold">The Daily Office</span>
+                        <CrossIcon />
+                    </div>
+                    <h1 className="text-4xl md:text-5xl font-bold mb-4 text-stone-900 dark:text-stone-100">{office} Prayer</h1>
+                    
+                    <div className="flex flex-col md:flex-row justify-center items-center gap-4 mt-6">
+                        <input 
+                            type="date" 
+                            value={date} 
+                            onChange={(e) => setDate(e.target.value)}
+                            className="bg-transparent border-b border-stone-400 text-center font-serif text-lg focus:outline-none focus:border-red-800 dark:text-stone-300"
+                        />
+                        <button 
+                            onClick={toggleOffice}
+                            className="text-sm border border-stone-400 px-4 py-1 rounded-full hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                        >
+                            Switch to {office === 'Morning' ? 'Evening' : 'Morning'}
+                        </button>
+                    </div>
+                    <p className="mt-4 text-stone-600 dark:text-stone-400 italic font-serif">{formattedDate}</p>
+                </div>
+            );
+        };
+
+        const Rubric = ({ text }) => (
+            <p className="rubric text-center mx-auto max-w-2xl">{text}</p>
+        );
+
+        const SectionTitle = ({ title }) => (
+            <h2 className="text-2xl text-center font-bold mt-8 mb-2 text-stone-800 dark:text-stone-200">{title}</h2>
+        );
+
+        const Response = ({ speaker, text }) => (
+            <p className="mb-2 prayer-text">
+                <span className="response-symbol">{speaker === 'V' ? 'V.' : 'R.'}</span>
+                {text}
+            </p>
+        );
+
+        const PrayerBlock = ({ title, children, rubric }) => (
+            <div className="mb-8 fade-in">
+                {title && <SectionTitle title={title} />}
+                {rubric && <Rubric text={rubric} />}
+                <div className="max-w-2xl mx-auto text-justify mt-4 px-4 text-lg">
+                    {children}
+                </div>
+            </div>
+        );
+
+        const SpurgeonCard = ({ reading }) => (
+            <div className="my-12 max-w-3xl mx-auto bg-white dark:bg-stone-800 p-8 md:p-12 shadow-md rounded-sm border-t-4 border-red-900 dark:border-red-500 fade-in">
+                <div className="text-center mb-6">
+                    <p className="text-xs font-bold tracking-[0.2em] text-stone-500 dark:text-stone-400 uppercase mb-2">The Lesson</p>
+                    <h3 className="text-xl md:text-2xl font-bold font-serif italic text-stone-800 dark:text-stone-100 mb-2">"{reading.verse}"</h3>
+                    <p className="text-red-800 dark:text-red-400 font-bold font-serif">— {reading.ref}</p>
+                </div>
+                <div className="prose dark:prose-invert max-w-none">
+                    <p className="drop-cap text-lg md:text-xl leading-relaxed text-stone-700 dark:text-stone-300">
+                        {reading.text}
+                    </p>
+                </div>
+                <div className="mt-8 text-center">
+                    <span className="text-stone-400 text-sm">— C.H. Spurgeon</span>
+                </div>
+            </div>
+        );
+
+        // --- Liturgy Texts ---
+        
+        const Confession = () => (
+            <PrayerBlock title="The Confession of Sin" rubric="To be said by the whole congregation, all kneeling.">
+                <p>Almighty and most merciful Father, we have erred and strayed from thy ways like lost sheep, we have followed too much the devices and desires of our own hearts, we have offended against thy holy laws, we have left undone those things which we ought to have done, and we have done those things which we ought not to have done. But thou, O Lord, have mercy upon us, miserable offenders. Spare thou them, O God, which confess their faults. Restore thou them that are penitent; according to thy promises declared unto mankind in Christ Jesu our Lord. And grant, O most merciful Father, for his sake, that we may hereafter live a godly, righteous, and sober life, to the glory of thy holy Name. Amen.</p>
+            </PrayerBlock>
+        );
+
+        const Invitatory = ({ office }) => (
+            <PrayerBlock title="The Invitatory" rubric="All standing.">
+                <Response speaker="V" text="O Lord, open thou our lips." />
+                <Response speaker="R" text="And our mouth shall show forth thy praise." />
+                <Response speaker="V" text="Glory to the Father, and to the Son, and to the Holy Spirit:" />
+                <Response speaker="R" text="As it was in the beginning, is now, and will be for ever. Amen. Alleluia." />
+                
+                <div className="mt-6 border-l-2 border-red-900 pl-4 ml-2">
+                    <h4 className="font-bold text-red-900 dark:text-red-400 mb-2">{office === 'Morning' ? 'Venite, exultemus Domino' : 'Phos Hilaron'}</h4>
+                    {office === 'Morning' ? (
+                        <p className="italic">O come, let us sing unto the Lord; * <br/>let us heartily rejoice in the strength of our salvation.<br/>Let us come before his presence with thanksgiving, * <br/>and show ourselves glad in him with psalms.<br/>For the Lord is a great God, * <br/>and a great King above all gods.</p>
+                    ) : (
+                        <p className="italic">O gracious light, pure brightness of the everliving Father in heaven, <br/>O Jesus Christ, holy and blessed! <br/>Now as we come to the setting of the sun, and our eyes behold the vesper light, <br/>we sing thy praises, O God: Father, Son, and Holy Spirit.</p>
+                    )}
+                </div>
+            </PrayerBlock>
+        );
+
+        const Canticle = ({ office }) => (
+            <PrayerBlock title="The Canticle" rubric={office === 'Morning' ? "The Te Deum Laudamus" : "The Magnificat"}>
+                 <div className="border-l-2 border-red-900 pl-4 ml-2">
+                    {office === 'Morning' ? (
+                        <div className="space-y-2">
+                            <p>We praise thee, O God: we acknowledge thee to be the Lord.</p>
+                            <p>All the earth doth worship thee: the Father everlasting.</p>
+                            <p>To thee all Angels cry aloud: the heavens, and all the powers therein.</p>
+                            <p>To thee Cherubim and Seraphim: continually do cry,</p>
+                            <p className="font-bold">Holy, Holy, Holy: Lord God of Sabaoth;</p>
+                            <p>Heaven and earth are full of the Majesty: of thy Glory.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-2">
+                            <p>My soul doth magnify the Lord, * <br/>and my spirit hath rejoiced in God my Savior.</p>
+                            <p>For he hath regarded * <br/>the lowliness of his handmaiden.</p>
+                            <p>For behold from henceforth * <br/>all generations shall call me blessed.</p>
+                            <p>For he that is mighty hath magnified me, * <br/>and holy is his Name.</p>
+                        </div>
+                    )}
+                </div>
+            </PrayerBlock>
+        );
+
+        const Creed = () => (
+            <PrayerBlock title="The Apostles' Creed" rubric="Officiant and People together, all standing.">
+                <p>I believe in God, the Father almighty, creator of heaven and earth. I believe in Jesus Christ, his only Son, our Lord. He was conceived by the power of the Holy Spirit and born of the Virgin Mary. He suffered under Pontius Pilate, was crucified, died, and was buried. He descended to the dead. On the third day he rose again. He ascended into heaven, and is seated at the right hand of the Father. He will come again to judge the living and the dead. I believe in the Holy Spirit, the holy catholic Church, the communion of saints, the forgiveness of sins, the resurrection of the body, and the life everlasting. Amen.</p>
+            </PrayerBlock>
+        );
+
+        const Prayers = ({ office }) => (
+            <PrayerBlock title="The Prayers" rubric="The People kneeling.">
+                <Response speaker="V" text="The Lord be with you." />
+                <Response speaker="R" text="And with thy spirit." />
+                <Response speaker="V" text="Let us pray." />
+                
+                <h4 className="font-bold text-center mt-4 mb-2">The Lord's Prayer</h4>
+                <p className="mb-6">Our Father, who art in heaven, hallowed be thy Name, thy kingdom come, thy will be done, on earth as it is in heaven. Give us this day our daily bread. And forgive us our trespasses, as we forgive those who trespass against us. And lead us not into temptation, but deliver us from evil. Amen.</p>
+
+                <h4 className="font-bold text-center mt-4 mb-2">Suffrages</h4>
+                <Response speaker="V" text="O Lord, show thy mercy upon us;" />
+                <Response speaker="R" text="And grant us thy salvation." />
+                <Response speaker="V" text="Endue thy ministers with righteousness;" />
+                <Response speaker="R" text="And make thy chosen people joyful." />
+                <Response speaker="V" text="Give peace, O Lord, in all the world;" />
+                <Response speaker="R" text="For only in thee can we live in safety." />
+                <Response speaker="V" text="Lord, keep this nation under thy care;" />
+                <Response speaker="R" text="And guide us in the way of justice and truth." />
+                
+                <h4 className="font-bold text-center mt-8 mb-2">The Collects</h4>
+                <p className="mb-4"><span className="text-red-800 dark:text-red-400 font-bold">The Collect of the Day:</span> Almighty and everlasting God, whose will it is to restore all things in your well-beloved Son, the King of kings and Lord of lords: Mercifully grant that the peoples of the earth, divided and enslaved by sin, may be freed and brought together under his most gracious rule; who lives and reigns with you and the Holy Spirit, one God, now and for ever. Amen.</p>
+                
+                {office === 'Morning' ? (
+                    <p className="mb-4"><span className="text-red-800 dark:text-red-400 font-bold">A Collect for Grace:</span> O Lord our heavenly Father, almighty and everlasting God, who hast safely brought us to the beginning of this day; Defend us in the same with thy mighty power; and grant that this day we fall into no sin, neither run into any kind of danger; but that all our doings, being ordered by thy governance, may be righteous in thy sight; through Jesus Christ our Lord. Amen.</p>
+                ) : (
+                    <p className="mb-4"><span className="text-red-800 dark:text-red-400 font-bold">A Collect for Aid against Perils:</span> Lighten our darkness, we beseech thee, O Lord; and by thy great mercy defend us from all perils and dangers of this night; for the love of thy only Son, our Savior, Jesus Christ. Amen.</p>
+                )}
+            </PrayerBlock>
+        );
+
+        const GeneralThanksgiving = () => (
+            <PrayerBlock title="The General Thanksgiving" rubric="Officiant and People.">
+                <p>Almighty God, Father of all mercies, we your unworthy servants give you humble thanks for all your goodness and loving-kindness to us and to all whom you have made. We bless you for our creation, preservation, and all the blessings of this life; but above all for your immeasurable love in the redemption of the world by our Lord Jesus Christ; for the means of grace, and for the hope of glory. Amen.</p>
+            </PrayerBlock>
+        );
+
+        const Dismissal = () => (
+            <div className="text-center mt-12 mb-20 fade-in">
+                <p className="italic mb-2">Let us bless the Lord.</p>
+                <p className="font-bold text-red-900 dark:text-red-400 mb-6">Thanks be to God.</p>
+                <p className="max-w-xl mx-auto text-sm text-stone-500">The grace of our Lord Jesus Christ, and the love of God, and the fellowship of the Holy Spirit, be with us all evermore. Amen.</p>
+            </div>
+        );
+
+        // --- Main App ---
+
+        const App = () => {
+            // State
+            const [date, setDate] = useState(() => {
+                const today = new Date();
+                // Format YYYY-MM-DD
+                return today.toISOString().split('T')[0];
+            });
+            const [office, setOffice] = useState(() => {
+                const hour = new Date().getHours();
+                return hour < 15 ? 'Morning' : 'Evening'; 
+            });
+            const [isDark, setIsDark] = useState(false);
+
+            // Derived State
+            const spurgeonContent = useMemo(() => {
+                const month = date.split('-')[1];
+                const day = date.split('-')[2];
+                const key = `${month}-${day}`;
+                
+                const dayData = SPURGEON_DB[key];
+                
+                if (dayData) {
+                    return office === 'Morning' ? dayData.morning : dayData.evening;
+                }
+                return FALLBACK_READING;
+            }, [date, office]);
+
+            // Effects
+            useEffect(() => {
+                // Auto dark mode for evening prayer
+                if (office === 'Evening') {
+                    setIsDark(true);
+                } else {
+                    setIsDark(false);
+                }
+            }, [office]);
+
+            useEffect(() => {
+                if (isDark) {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+            }, [isDark]);
+
+            const toggleOffice = () => {
+                setOffice(prev => prev === 'Morning' ? 'Evening' : 'Morning');
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
+                    <div className="w-full max-w-4xl bg-stone-50/50 dark:bg-stone-900/50 rounded-lg p-6 md:p-12 shadow-xl border border-stone-200 dark:border-stone-800">
+                        
+                        {/* Header Controls */}
+                        <div className="flex justify-end mb-4">
+                            <button 
+                                onClick={() => setIsDark(!isDark)}
+                                className="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors text-stone-600 dark:text-stone-300"
+                                aria-label="Toggle Theme"
+                            >
+                                {isDark ? <SunIcon size={20} /> : <MoonIcon size={20} />}
+                            </button>
+                        </div>
+
+                        <LiturgyHeader 
+                            office={office} 
+                            date={date} 
+                            setDate={setDate}
+                            toggleOffice={toggleOffice} 
+                        />
+
+                        {/* Order of Service */}
+                        <Confession />
+                        
+                        <div className="max-w-2xl mx-auto mb-8 text-center text-red-900 dark:text-red-400 italic">
+                            <p>The Almighty and merciful Lord grant you absolution and remission of all your sins, true repentance, amendment of life, and the grace and consolation of his Holy Spirit. Amen.</p>
+                        </div>
+
+                        <Invitatory office={office} />
+                        
+                        {/* Psalms could go here, but we jump to the Lesson for this hybrid format */}
+                        
+                        <SpurgeonCard reading={spurgeonContent} />
+
+                        <Canticle office={office} />
+                        
+                        <Creed />
+                        
+                        <Prayers office={office} />
+                        
+                        <GeneralThanksgiving />
+                        
+                        <Dismissal />
+
+                    </div>
+                    
+                    <footer className="mt-8 text-stone-500 text-sm font-serif">
+                        <p>Text adapted from The Book of Common Prayer (1979) and C.H. Spurgeon's Morning & Evening.</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
